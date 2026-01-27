@@ -7,6 +7,7 @@ import { BackgroundPicker } from "./BackgroundPicker";
 import { AddImageButton } from "./AddImageButton";
 import { AddTextButton } from "./AddTextButton";
 import { AddBadgeButton } from "./AddBadgeButton";
+import { AddIconButton } from "./AddIconButton";
 import { SnapToggle } from "./SnapToggle";
 import { ExportButton } from "./ExportButton";
 
@@ -28,6 +29,7 @@ export function Toolbar({ stageRef }: ToolbarProps) {
       <AddImageButton />
       <AddTextButton />
       <AddBadgeButton />
+      <AddIconButton />
 
       <Separator orientation="vertical" className="h-6" />
 

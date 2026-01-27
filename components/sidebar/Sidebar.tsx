@@ -1,10 +1,11 @@
 "use client";
 
 import { useEditorStore, useSelectedElement } from "@/lib/store/editor-store";
-import type { ImageElement, TextElement, BadgeElement } from "@/lib/store/types";
+import type { ImageElement, TextElement, BadgeElement, IconElement } from "@/lib/store/types";
 import { ImageProperties } from "./ImageProperties";
 import { TextProperties } from "./TextProperties";
 import { BadgeProperties } from "./BadgeProperties";
+import { IconProperties } from "./IconProperties";
 import { PositionControls } from "./PositionControls";
 import { AlignmentControls } from "./AlignmentControls";
 import { Separator } from "@/components/ui/separator";
@@ -56,6 +57,10 @@ export function Sidebar({ onCropImage }: SidebarProps) {
 
               {selectedElement.type === "badge" && (
                 <BadgeProperties element={selectedElement as BadgeElement} />
+              )}
+
+              {selectedElement.type === "icon" && (
+                <IconProperties element={selectedElement as IconElement} />
               )}
 
               <Separator />
