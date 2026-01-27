@@ -1,7 +1,7 @@
 "use client";
 
 import { useEditorStore } from "@/lib/store/editor-store";
-import type { BadgeElement, FontFamily, FontWeight } from "@/lib/store/types";
+import type { BadgeElement, BadgeContentType, FontFamily, FontWeight } from "@/lib/store/types";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { SliderWithInput } from "@/components/ui/slider-with-input";
 import { CornerRadiusControl } from "@/components/ui/corner-radius-control";
+import { IconPicker } from "@/components/ui/icon-picker";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Select,
   SelectContent,
@@ -16,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Trash2 } from "lucide-react";
+import { Trash2, Type, Sparkles, LayoutList, AlignLeft, AlignRight } from "lucide-react";
 
 // Helper to extract value from slider callback
 const getSliderValue = (value: number | readonly number[]): number => {
@@ -45,6 +47,24 @@ export function BadgeProperties({ element }: BadgePropertiesProps) {
   const updateElement = useEditorStore((state) => state.updateElement);
   const removeElement = useEditorStore((state) => state.removeElement);
 
+  const contentType = element.contentType || "text";
+  const hasIcon = contentType === "icon" || contentType === "icon-text";
+  const hasText = contentType === "text" || contentType === "icon-text";
+
+  const handleContentTypeChange = (value: string | null) => {
+    if (value) {
+      const updates: Partial<BadgeElement> = {
+        contentType: value as BadgeContentType,
+      };
+      // Set default icon if switching to icon mode and no icon set
+      if ((value === "icon" || value === "icon-text") && !element.iconName) {
+        updates.iconName = "Star";
+        updates.iconSize = element.fontSize;
+      }
+      updateElement(element.id, updates);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -61,81 +81,176 @@ export function BadgeProperties({ element }: BadgePropertiesProps) {
 
       <Separator />
 
-      {/* Badge text */}
+      {/* Content type toggle */}
       <div className="space-y-2">
-        <Label>Text</Label>
-        <Input
-          value={element.text}
-          onChange={(e) => updateElement(element.id, { text: e.target.value })}
-          placeholder="Badge text..."
-        />
-      </div>
-
-      <Separator />
-
-      {/* Font family */}
-      <div className="space-y-2">
-        <Label>Font Family</Label>
-        <Select
-          value={element.fontFamily}
-          onValueChange={(v) => v && updateElement(element.id, { fontFamily: v as FontFamily })}
+        <Label>Content Type</Label>
+        <ToggleGroup
+          value={[contentType]}
+          onValueChange={(v) => handleContentTypeChange(v[0] ?? null)}
         >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {fontFamilies.map(({ value, label }) => (
-              <SelectItem key={value} value={value}>
-                <span style={{ fontFamily: value }}>{label}</span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <ToggleGroupItem value="text" title="Text only">
+            <Type className="w-4 h-4" />
+          </ToggleGroupItem>
+          <ToggleGroupItem value="icon" title="Icon only">
+            <Sparkles className="w-4 h-4" />
+          </ToggleGroupItem>
+          <ToggleGroupItem value="icon-text" title="Icon and text">
+            <LayoutList className="w-4 h-4" />
+          </ToggleGroupItem>
+        </ToggleGroup>
       </div>
 
-      {/* Font weight */}
-      <div className="space-y-2">
-        <Label>Weight</Label>
-        <Select
-          value={String(element.fontWeight)}
-          onValueChange={(v) => v && updateElement(element.id, { fontWeight: parseInt(v, 10) as FontWeight })}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {fontWeights.map(({ value, label }) => (
-              <SelectItem key={value} value={String(value)}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      {/* Icon picker (when content type includes icon) */}
+      {hasIcon && (
+        <>
+          <div className="space-y-2">
+            <Label>Icon</Label>
+            <IconPicker
+              value={element.iconName || "Star"}
+              onChange={(iconName) => updateElement(element.id, { iconName })}
+            />
+          </div>
 
-      {/* Font size */}
-      <div className="space-y-2">
-        <Label>Font Size</Label>
-        <div className="flex items-center gap-4">
-          <Slider
-            value={[element.fontSize]}
-            onValueChange={(v) => updateElement(element.id, { fontSize: getSliderValue(v) })}
-            min={8}
-            max={48}
-            step={1}
-            className="flex-1"
-          />
-          <span className="w-12 text-sm text-muted-foreground text-right">
-            {element.fontSize}px
-          </span>
-        </div>
-      </div>
+          {/* Icon size */}
+          <div className="space-y-2">
+            <Label>Icon Size</Label>
+            <div className="flex items-center gap-4">
+              <Slider
+                value={[element.iconSize || element.fontSize]}
+                onValueChange={(v) => updateElement(element.id, { iconSize: getSliderValue(v) })}
+                min={8}
+                max={48}
+                step={1}
+                className="flex-1"
+              />
+              <span className="w-12 text-sm text-muted-foreground text-right">
+                {element.iconSize || element.fontSize}px
+              </span>
+            </div>
+          </div>
+        </>
+      )}
 
-      <Separator />
+      {/* Icon+text specific controls */}
+      {contentType === "icon-text" && (
+        <>
+          {/* Icon position */}
+          <div className="space-y-2">
+            <Label>Icon Position</Label>
+            <ToggleGroup
+              value={[element.iconPosition || "left"]}
+              onValueChange={(v) => v[0] && updateElement(element.id, { iconPosition: v[0] as "left" | "right" })}
+            >
+              <ToggleGroupItem value="left" title="Icon on left">
+                <AlignLeft className="w-4 h-4" />
+              </ToggleGroupItem>
+              <ToggleGroupItem value="right" title="Icon on right">
+                <AlignRight className="w-4 h-4" />
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+
+          {/* Icon gap */}
+          <div className="space-y-2">
+            <Label>Icon Gap</Label>
+            <div className="flex items-center gap-4">
+              <Slider
+                value={[element.iconGap || 6]}
+                onValueChange={(v) => updateElement(element.id, { iconGap: getSliderValue(v) })}
+                min={0}
+                max={24}
+                step={1}
+                className="flex-1"
+              />
+              <span className="w-12 text-sm text-muted-foreground text-right">
+                {element.iconGap || 6}px
+              </span>
+            </div>
+          </div>
+        </>
+      )}
+
+      {hasIcon && <Separator />}
+
+      {/* Badge text (when content type includes text) */}
+      {hasText && (
+        <>
+          <div className="space-y-2">
+            <Label>Text</Label>
+            <Input
+              value={element.text}
+              onChange={(e) => updateElement(element.id, { text: e.target.value })}
+              placeholder="Badge text..."
+            />
+          </div>
+
+          <Separator />
+
+          {/* Font family */}
+          <div className="space-y-2">
+            <Label>Font Family</Label>
+            <Select
+              value={element.fontFamily}
+              onValueChange={(v) => v && updateElement(element.id, { fontFamily: v as FontFamily })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {fontFamilies.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    <span style={{ fontFamily: value }}>{label}</span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Font weight */}
+          <div className="space-y-2">
+            <Label>Weight</Label>
+            <Select
+              value={String(element.fontWeight)}
+              onValueChange={(v) => v && updateElement(element.id, { fontWeight: parseInt(v, 10) as FontWeight })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {fontWeights.map(({ value, label }) => (
+                  <SelectItem key={value} value={String(value)}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Font size */}
+          <div className="space-y-2">
+            <Label>Font Size</Label>
+            <div className="flex items-center gap-4">
+              <Slider
+                value={[element.fontSize]}
+                onValueChange={(v) => updateElement(element.id, { fontSize: getSliderValue(v) })}
+                min={8}
+                max={48}
+                step={1}
+                className="flex-1"
+              />
+              <span className="w-12 text-sm text-muted-foreground text-right">
+                {element.fontSize}px
+              </span>
+            </div>
+          </div>
+
+          <Separator />
+        </>
+      )}
 
       {/* Colors */}
       <div className="space-y-2">
-        <Label>Text Color</Label>
+        <Label>{hasText ? "Text/Icon Color" : "Icon Color"}</Label>
         <div className="flex items-center gap-2">
           <input
             type="color"
