@@ -8,6 +8,7 @@ import { CanvasBackground } from "./CanvasBackground";
 import { ImageElement } from "./ImageElement";
 import { TextElement } from "./TextElement";
 import { BadgeElement } from "./BadgeElement";
+import { IconElement } from "./IconElement";
 import { TransformHandler } from "./TransformHandler";
 import { SnapGuides } from "./SnapGuides";
 import { calculateSnappedPosition } from "@/lib/utils/snapping";
@@ -213,6 +214,18 @@ export function Canvas({ stageRef }: CanvasProps) {
                 case "badge":
                   return (
                     <BadgeElement
+                      key={element.id}
+                      element={element}
+                      isSelected={isSelected}
+                      onClick={(e) => handleElementClick(element.id, e)}
+                      onDragMove={(e) => handleDragMove(element.id, e)}
+                      onDragEnd={(e) => handleDragEnd(element.id, e)}
+                      onTransformEnd={(e) => handleTransformEnd(element.id, e)}
+                    />
+                  );
+                case "icon":
+                  return (
+                    <IconElement
                       key={element.id}
                       element={element}
                       isSelected={isSelected}
