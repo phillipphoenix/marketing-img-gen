@@ -10,9 +10,7 @@ import { TextElement } from "./TextElement";
 import { BadgeElement } from "./BadgeElement";
 import { TransformHandler } from "./TransformHandler";
 import { SnapGuides } from "./SnapGuides";
-import type { ImageElement as ImageElementType, TextElement as TextElementType, BadgeElement as BadgeElementType } from "@/lib/store/types";
-
-const SNAP_THRESHOLD = 8;
+import { calculateSnappedPosition } from "@/lib/utils/snapping";
 
 interface CanvasProps {
   stageRef: React.RefObject<Konva.Stage | null>;
@@ -77,27 +75,6 @@ export function Canvas({ stageRef }: CanvasProps) {
     [selectElement]
   );
 
-  // Helper to get element dimensions
-  const getElementDimensions = useCallback((element: ImageElementType | TextElementType | BadgeElementType) => {
-    if (element.type === "image") {
-      return {
-        width: element.width * element.scaleX,
-        height: element.height * element.scaleY,
-      };
-    } else if (element.type === "text") {
-      // Approximate text dimensions
-      const width = element.width || element.text.length * element.fontSize * 0.6;
-      const height = element.fontSize * element.lineHeight;
-      return { width: width * element.scaleX, height: height * element.scaleY };
-    } else if (element.type === "badge") {
-      const charWidth = element.fontSize * 0.6;
-      const width = element.text.length * charWidth + element.paddingX * 2;
-      const height = element.fontSize + element.paddingY * 2;
-      return { width: width * element.scaleX, height: height * element.scaleY };
-    }
-    return { width: 0, height: 0 };
-  }, []);
-
   // Handle element drag move (for snapping)
   const handleDragMove = useCallback(
     (id: string, e: Konva.KonvaEventObject<DragEvent>) => {
@@ -111,59 +88,21 @@ export function Canvas({ stageRef }: CanvasProps) {
       const element = elements.find((el) => el.id === id);
       if (!element) return;
 
-      const { width: elementWidth, height: elementHeight } = getElementDimensions(element);
-
-      // Calculate element center based on element type
-      // For badges and text, they're centered at their position
-      // For images, position is top-left
-      let elementCenterX: number;
-      let elementCenterY: number;
-
-      if (element.type === "image") {
-        elementCenterX = node.x() + elementWidth / 2;
-        elementCenterY = node.y() + elementHeight / 2;
-      } else {
-        // Badges and text are centered at their position
-        elementCenterX = node.x();
-        elementCenterY = node.y();
-      }
-
-      const canvasCenterX = canvas.width / 2;
-      const canvasCenterY = canvas.height / 2;
-
-      let snappedX = node.x();
-      let snappedY = node.y();
-      let snapV = false;
-      let snapH = false;
-
-      // Snap to vertical center
-      if (Math.abs(elementCenterX - canvasCenterX) < SNAP_THRESHOLD) {
-        if (element.type === "image") {
-          snappedX = canvasCenterX - elementWidth / 2;
-        } else {
-          snappedX = canvasCenterX;
-        }
-        snapV = true;
-      }
-
-      // Snap to horizontal center
-      if (Math.abs(elementCenterY - canvasCenterY) < SNAP_THRESHOLD) {
-        if (element.type === "image") {
-          snappedY = canvasCenterY - elementHeight / 2;
-        } else {
-          snappedY = canvasCenterY;
-        }
-        snapH = true;
-      }
+      const snapResult = calculateSnappedPosition(
+        element,
+        node,
+        canvas.width,
+        canvas.height
+      );
 
       // Apply snapping
-      node.x(snappedX);
-      node.y(snappedY);
+      node.x(snapResult.x);
+      node.y(snapResult.y);
 
-      setShowVerticalGuide(snapV);
-      setShowHorizontalGuide(snapH);
+      setShowVerticalGuide(snapResult.snappedVertical);
+      setShowHorizontalGuide(snapResult.snappedHorizontal);
     },
-    [snapToCenter, elements, canvas.width, canvas.height, getElementDimensions]
+    [snapToCenter, elements, canvas.width, canvas.height]
   );
 
   // Handle element drag end
