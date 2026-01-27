@@ -80,7 +80,10 @@ export interface TextElement extends BaseElement {
   width?: number;
 }
 
-// Badge element (rect + text)
+// Badge content type
+export type BadgeContentType = "text" | "icon" | "icon-text";
+
+// Badge element (rect + text/icon)
 export interface BadgeElement extends BaseElement {
   type: "badge";
   text: string;
@@ -94,10 +97,25 @@ export interface BadgeElement extends BaseElement {
   cornerRadius: number | [number, number, number, number];
   borderWidth: number;
   borderColor: string;
+  // Icon support
+  contentType: BadgeContentType;
+  iconName?: string;
+  iconSize?: number;
+  iconPosition?: "left" | "right";
+  iconGap?: number;
+}
+
+// Icon element
+export interface IconElement extends BaseElement {
+  type: "icon";
+  iconName: string;
+  size: number;
+  color: string;
+  strokeWidth: number;
 }
 
 // Union type for all canvas elements
-export type CanvasElement = ImageElement | TextElement | BadgeElement;
+export type CanvasElement = ImageElement | TextElement | BadgeElement | IconElement;
 
 // Export options
 export type ExportFormat = "png" | "jpeg";
