@@ -3,11 +3,12 @@ import type {
   ImageElement,
   TextElement,
   BadgeElement,
+  IconElement,
 } from "@/lib/store/types";
 
 export const SNAP_THRESHOLD = 8;
 
-export type CanvasElement = ImageElement | TextElement | BadgeElement;
+export type CanvasElement = ImageElement | TextElement | BadgeElement | IconElement;
 
 export interface ElementDimensions {
   width: number;
@@ -52,6 +53,13 @@ export function getElementDimensions(element: CanvasElement): ElementDimensions 
     };
   }
 
+  if (element.type === "icon") {
+    return {
+      width: element.size * element.scaleX,
+      height: element.size * element.scaleY,
+    };
+  }
+
   return { width: 0, height: 0 };
 }
 
@@ -61,8 +69,8 @@ export function getElementDimensions(element: CanvasElement): ElementDimensions 
  * - Top-left: position (x, y) is the top-left corner
  */
 export function isElementCentered(element: CanvasElement): boolean {
-  // Badge uses offsetX/offsetY to center content around position
-  return element.type === "badge";
+  // Badge and icon use offsetX/offsetY to center content around position
+  return element.type === "badge" || element.type === "icon";
 }
 
 /**

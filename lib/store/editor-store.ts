@@ -7,6 +7,7 @@ import type {
   ImageElement,
   TextElement,
   BadgeElement,
+  IconElement,
   GradientDirection,
   PositionAnchor,
   HorizontalAlignment,
@@ -66,6 +67,9 @@ interface EditorState {
 
   // Badge-specific actions
   addBadge: (text?: string) => void;
+
+  // Icon-specific actions
+  addIcon: (iconName?: string) => void;
 
   // Positioning actions
   positionElement: (id: string, anchor: PositionAnchor, padding?: number) => void;
@@ -365,6 +369,33 @@ export const useEditorStore = create<EditorState>()(
         cornerRadius: 4,
         borderWidth: 0,
         borderColor: "#000000",
+        contentType: "text",
+        iconName: undefined,
+        iconSize: undefined,
+        iconPosition: "left",
+        iconGap: 6,
+      };
+
+      get().addElement(element);
+    },
+
+    // Icon-specific actions
+    addIcon: (iconName = "Star") => {
+      const { canvas } = get();
+      const element: IconElement = {
+        id: crypto.randomUUID(),
+        type: "icon",
+        iconName,
+        x: canvas.width / 2,
+        y: canvas.height / 2,
+        rotation: 0,
+        scaleX: 1,
+        scaleY: 1,
+        opacity: 1,
+        locked: false,
+        size: 48,
+        color: "#000000",
+        strokeWidth: 2,
       };
 
       get().addElement(element);
@@ -393,6 +424,10 @@ export const useEditorStore = create<EditorState>()(
           const badgeEl = element as BadgeElement;
           width = badgeEl.text.length * badgeEl.fontSize * 0.6 + badgeEl.paddingX * 2;
           height = badgeEl.fontSize + badgeEl.paddingY * 2;
+        } else if (element.type === "icon") {
+          const iconEl = element as IconElement;
+          width = iconEl.size * element.scaleX;
+          height = iconEl.size * element.scaleY;
         }
 
         // Calculate position based on anchor
@@ -442,6 +477,10 @@ export const useEditorStore = create<EditorState>()(
             const badgeEl = el as BadgeElement;
             width = badgeEl.text.length * badgeEl.fontSize * 0.6 + badgeEl.paddingX * 2;
             height = badgeEl.fontSize + badgeEl.paddingY * 2;
+          } else if (el.type === "icon") {
+            const iconEl = el as IconElement;
+            width = iconEl.size * el.scaleX;
+            height = iconEl.size * el.scaleY;
           }
 
           minX = Math.min(minX, el.x);
@@ -469,6 +508,10 @@ export const useEditorStore = create<EditorState>()(
             const badgeEl = el as BadgeElement;
             width = badgeEl.text.length * badgeEl.fontSize * 0.6 + badgeEl.paddingX * 2;
             height = badgeEl.fontSize + badgeEl.paddingY * 2;
+          } else if (el.type === "icon") {
+            const iconEl = el as IconElement;
+            width = iconEl.size * el.scaleX;
+            height = iconEl.size * el.scaleY;
           }
 
           switch (alignment) {
