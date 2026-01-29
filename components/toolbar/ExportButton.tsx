@@ -42,8 +42,11 @@ export function ExportButton({ stageRef }: ExportButtonProps) {
 
     setExporting(true);
     try {
-      // Clear selection before export to hide any gizmos
+      // Clear selection before export to hide any gizmos/bounding boxes
       clearSelection();
+
+      // Wait for React to re-render and Konva to update
+      await new Promise((resolve) => requestAnimationFrame(resolve));
       stageRef.current.batchDraw();
 
       const options: ExportOptions = { format, quality, scale };
