@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { exportCanvas } from "@/lib/canvas/export";
 import type { ExportFormat, ExportOptions } from "@/lib/store/types";
+import { useEditorStore } from "@/lib/store/editor-store";
 
 interface ExportButtonProps {
   stageRef: React.RefObject<Konva.Stage | null>;
@@ -34,12 +35,17 @@ export function ExportButton({ stageRef }: ExportButtonProps) {
   const [quality, setQuality] = useState(0.92);
   const [scale, setScale] = useState(1);
   const [exporting, setExporting] = useState(false);
+  const clearSelection = useEditorStore((state) => state.clearSelection);
 
   const handleExport = async () => {
     if (!stageRef.current) return;
 
     setExporting(true);
     try {
+      // Clear selection before export to hide any gizmos
+      clearSelection();
+      stageRef.current.batchDraw();
+
       const options: ExportOptions = { format, quality, scale };
       await exportCanvas(stageRef.current, options, "marketing-imgen");
       setOpen(false);

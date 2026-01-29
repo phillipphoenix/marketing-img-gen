@@ -191,6 +191,31 @@ export function TextProperties({ element }: TextPropertiesProps) {
 
       <Separator />
 
+      {/* Text box width */}
+      <div className="space-y-2">
+        <Label>Width</Label>
+        <div className="flex items-center gap-4">
+          <Slider
+            value={[element.width || 200]}
+            onValueChange={(v) => updateElement(element.id, { width: getSliderValue(v) })}
+            min={50}
+            max={800}
+            step={10}
+            className="flex-1"
+          />
+          <Input
+            type="number"
+            value={Math.round(element.width || 200)}
+            onChange={(e) =>
+              updateElement(element.id, { width: Math.max(50, parseInt(e.target.value, 10) || 200) })
+            }
+            className="w-20"
+          />
+        </div>
+      </div>
+
+      <Separator />
+
       {/* Line height */}
       <div className="space-y-2">
         <Label>Line Height</Label>

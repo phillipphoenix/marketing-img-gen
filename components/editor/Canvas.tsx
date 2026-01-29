@@ -127,7 +127,7 @@ export function Canvas({ stageRef }: CanvasProps) {
       const scaleX = node.scaleX();
       const scaleY = node.scaleY();
 
-      // Reset scale and apply to width/height for images
+      // Reset scale and apply to width/height for images and text
       const element = elements.find((el) => el.id === id);
       if (element?.type === "image") {
         node.scaleX(1);
@@ -138,6 +138,19 @@ export function Canvas({ stageRef }: CanvasProps) {
           width: Math.max(5, node.width() * scaleX),
           height: Math.max(5, node.height() * scaleY),
           rotation: node.rotation(),
+        });
+      } else if (element?.type === "text") {
+        // For text, convert scale to width (text wraps instead of stretching)
+        const currentWidth = element.width || 200;
+        node.scaleX(1);
+        node.scaleY(1);
+        updateElement(id, {
+          x: node.x(),
+          y: node.y(),
+          width: Math.max(50, currentWidth * scaleX),
+          rotation: node.rotation(),
+          scaleX: 1,
+          scaleY: 1,
         });
       } else {
         updateElement(id, {

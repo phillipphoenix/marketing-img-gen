@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useEffect, useCallback } from "react";
-import { Text, Group } from "react-konva";
+import { useRef, useCallback } from "react";
+import { Text, Group, Rect } from "react-konva";
 import type Konva from "konva";
 import type { TextElement as TextElementType } from "@/lib/store/types";
 import { useEditorStore } from "@/lib/store/editor-store";
@@ -25,7 +25,6 @@ export function TextElement({
 }: TextElementProps) {
   const textRef = useRef<Konva.Text>(null);
   const updateTextContent = useEditorStore((state) => state.updateTextContent);
-  const updateElement = useEditorStore((state) => state.updateElement);
 
   // Handle double-click to edit text
   const handleDblClick = useCallback(
@@ -113,16 +112,6 @@ export function TextElement({
     [element, updateTextContent]
   );
 
-  // Update element width after text changes
-  useEffect(() => {
-    if (textRef.current && !element.width) {
-      const width = textRef.current.width();
-      if (width > 0) {
-        updateElement(element.id, { width });
-      }
-    }
-  }, [element.text, element.id, element.width, updateElement]);
-
   return (
     <Group
       x={element.x}
@@ -151,6 +140,20 @@ export function TextElement({
         letterSpacing={element.letterSpacing}
         name={element.id}
       />
+      {/* Bounding box shown when selected */}
+      {isSelected && element.width && (
+        <Rect
+          x={0}
+          y={0}
+          width={element.width}
+          height={element.fontSize * element.lineHeight * Math.max(1, element.text.split('\n').length)}
+          fill="rgba(0, 102, 255, 0.05)"
+          stroke="#0066ff"
+          strokeWidth={1}
+          dash={[4, 4]}
+          listening={false}
+        />
+      )}
     </Group>
   );
 }
