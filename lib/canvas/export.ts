@@ -16,12 +16,23 @@ export async function exportCanvas(
   const wasVisible = uiLayer?.visible();
   uiLayer?.visible(false);
 
+  // Save current stage scale and reset to 1 for export
+  // (stage may be scaled down to fit in viewport)
+  const originalScaleX = stage.scaleX();
+  const originalScaleY = stage.scaleY();
+  stage.scaleX(1);
+  stage.scaleY(1);
+
   // Get the data URL with the specified scale for higher resolution
   const dataURL = stage.toDataURL({
     mimeType,
     quality: format === "jpeg" ? quality : undefined,
     pixelRatio: scale,
   });
+
+  // Restore original stage scale
+  stage.scaleX(originalScaleX);
+  stage.scaleY(originalScaleY);
 
   // Restore UI layer visibility
   uiLayer?.visible(wasVisible ?? true);
@@ -52,11 +63,21 @@ export function getCanvasDataURL(
   const wasVisible = uiLayer?.visible();
   uiLayer?.visible(false);
 
+  // Save current stage scale and reset to 1 for export
+  const originalScaleX = stage.scaleX();
+  const originalScaleY = stage.scaleY();
+  stage.scaleX(1);
+  stage.scaleY(1);
+
   const dataURL = stage.toDataURL({
     mimeType,
     quality: format === "jpeg" ? quality : undefined,
     pixelRatio: scale,
   });
+
+  // Restore original stage scale
+  stage.scaleX(originalScaleX);
+  stage.scaleY(originalScaleY);
 
   // Restore UI layer visibility
   uiLayer?.visible(wasVisible ?? true);
@@ -71,10 +92,20 @@ export async function copyCanvasToClipboard(stage: Konva.Stage): Promise<void> {
   const wasVisible = uiLayer?.visible();
   uiLayer?.visible(false);
 
+  // Save current stage scale and reset to 1 for export
+  const originalScaleX = stage.scaleX();
+  const originalScaleY = stage.scaleY();
+  stage.scaleX(1);
+  stage.scaleY(1);
+
   const dataURL = stage.toDataURL({
     mimeType: "image/png",
     pixelRatio: 2,
   });
+
+  // Restore original stage scale
+  stage.scaleX(originalScaleX);
+  stage.scaleY(originalScaleY);
 
   // Restore UI layer visibility
   uiLayer?.visible(wasVisible ?? true);
