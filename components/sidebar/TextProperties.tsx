@@ -45,6 +45,7 @@ export function TextProperties({ element }: TextPropertiesProps) {
   const updateElement = useEditorStore((state) => state.updateElement);
   const removeElement = useEditorStore((state) => state.removeElement);
   const updateTextContent = useEditorStore((state) => state.updateTextContent);
+  const canvasWidth = useEditorStore((state) => state.canvas.width);
 
   const handleFontFamilyChange = (value: string | null) => {
     if (value) {
@@ -199,7 +200,7 @@ export function TextProperties({ element }: TextPropertiesProps) {
             value={[element.width || 200]}
             onValueChange={(v) => updateElement(element.id, { width: getSliderValue(v) })}
             min={50}
-            max={800}
+            max={canvasWidth}
             step={10}
             className="flex-1"
           />
