@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useMemo } from "react";
-import { Group, Rect, Text, Path, Circle, Line } from "react-konva";
+import { Group, Rect, Text, Image } from "react-konva";
 import type Konva from "konva";
 import type { BadgeElement as BadgeElementType } from "@/lib/store/types";
-import { getIconNodeData, type IconNodeElement } from "@/lib/icons/icon-data";
+import { useIconImage } from "@/hooks/use-icon-image";
 
 interface BadgeElementProps {
   element: BadgeElementType;
@@ -13,133 +13,6 @@ interface BadgeElementProps {
   onDragMove?: (e: Konva.KonvaEventObject<DragEvent>) => void;
   onDragEnd: (e: Konva.KonvaEventObject<DragEvent>) => void;
   onTransformEnd: (e: Konva.KonvaEventObject<Event>) => void;
-}
-
-const VIEWBOX_SIZE = 24;
-
-// Render a single SVG element as Konva primitive
-function renderIconNode(
-  node: IconNodeElement,
-  index: number,
-  color: string,
-  strokeWidth: number,
-  scale: number,
-  offsetX: number,
-  offsetY: number
-): React.ReactNode {
-  const [tag, attrs] = node;
-
-  switch (tag) {
-    case "path": {
-      return (
-        <Path
-          key={index}
-          data={attrs.d as string}
-          stroke={color}
-          strokeWidth={strokeWidth}
-          scaleX={scale}
-          scaleY={scale}
-          x={offsetX}
-          y={offsetY}
-          lineCap="round"
-          lineJoin="round"
-        />
-      );
-    }
-    case "circle": {
-      const cx = (attrs.cx as number) * scale + offsetX;
-      const cy = (attrs.cy as number) * scale + offsetY;
-      const r = (attrs.r as number) * scale;
-      return (
-        <Circle
-          key={index}
-          x={cx}
-          y={cy}
-          radius={r}
-          stroke={color}
-          strokeWidth={strokeWidth}
-          lineCap="round"
-          lineJoin="round"
-        />
-      );
-    }
-    case "line": {
-      const points = [
-        (attrs.x1 as number) * scale + offsetX,
-        (attrs.y1 as number) * scale + offsetY,
-        (attrs.x2 as number) * scale + offsetX,
-        (attrs.y2 as number) * scale + offsetY,
-      ];
-      return (
-        <Line
-          key={index}
-          points={points}
-          stroke={color}
-          strokeWidth={strokeWidth}
-          lineCap="round"
-          lineJoin="round"
-        />
-      );
-    }
-    case "rect": {
-      const x = (attrs.x as number) * scale + offsetX;
-      const y = (attrs.y as number) * scale + offsetY;
-      const width = (attrs.width as number) * scale;
-      const height = (attrs.height as number) * scale;
-      const rx = attrs.rx ? (attrs.rx as number) * scale : 0;
-      return (
-        <Rect
-          key={`icon-rect-${index}`}
-          x={x}
-          y={y}
-          width={width}
-          height={height}
-          cornerRadius={rx}
-          stroke={color}
-          strokeWidth={strokeWidth}
-          lineCap="round"
-          lineJoin="round"
-        />
-      );
-    }
-    case "polyline": {
-      const pointsStr = attrs.points as string;
-      const points = pointsStr.split(/[\s,]+/).map((p, i) => {
-        const val = parseFloat(p) * scale;
-        return i % 2 === 0 ? val + offsetX : val + offsetY;
-      });
-      return (
-        <Line
-          key={index}
-          points={points}
-          stroke={color}
-          strokeWidth={strokeWidth}
-          lineCap="round"
-          lineJoin="round"
-        />
-      );
-    }
-    case "polygon": {
-      const pointsStr = attrs.points as string;
-      const points = pointsStr.split(/[\s,]+/).map((p, i) => {
-        const val = parseFloat(p) * scale;
-        return i % 2 === 0 ? val + offsetX : val + offsetY;
-      });
-      return (
-        <Line
-          key={index}
-          points={points}
-          stroke={color}
-          strokeWidth={strokeWidth}
-          closed
-          lineCap="round"
-          lineJoin="round"
-        />
-      );
-    }
-    default:
-      return null;
-  }
 }
 
 export function BadgeElement({
@@ -152,15 +25,15 @@ export function BadgeElement({
   const groupRef = useRef<Konva.Group>(null);
   const textRef = useRef<Konva.Text>(null);
 
-  // Get icon node data if needed
-  const iconNodes = useMemo(() => {
-    if (element.contentType === "text" || !element.iconName) return null;
-    return getIconNodeData(element.iconName);
-  }, [element.contentType, element.iconName]);
+  const iconSize = element.iconSize || element.fontSize;
+
+  const iconImage = useIconImage(
+    element.contentType !== "text" ? element.iconName : undefined,
+    { color: element.textColor, strokeWidth: 1.5, size: iconSize }
+  );
 
   // Calculate badge dimensions based on content type
   const dimensions = useMemo(() => {
-    const iconSize = element.iconSize || element.fontSize;
     const gap = element.iconGap || 6;
     const charWidth = element.fontSize * 0.6;
     const textWidth = element.text.length * charWidth;
@@ -201,13 +74,13 @@ export function BadgeElement({
     element.paddingX,
     element.paddingY,
     element.contentType,
-    element.iconSize,
+    iconSize,
     element.iconGap,
   ]);
 
   // Calculate icon and text positions
   const positions = useMemo(() => {
-    const { width, height, iconSize, gap, textWidth, textHeight, contentHeight } = dimensions;
+    const { width, height, gap, textWidth, textHeight, contentHeight } = dimensions;
     const isIconLeft = element.iconPosition !== "right";
 
     // Center the content area
@@ -237,10 +110,7 @@ export function BadgeElement({
       textX,
       textY: contentCenterY - textHeight / 2,
     };
-  }, [dimensions, element.contentType, element.iconPosition, element.paddingX]);
-
-  // Icon rendering
-  const iconScale = dimensions.iconSize / VIEWBOX_SIZE;
+  }, [dimensions, element.contentType, element.iconPosition, element.paddingX, iconSize]);
 
   return (
     <Group
@@ -272,16 +142,14 @@ export function BadgeElement({
 
       {/* Icon (for icon and icon-text content types) */}
       {(element.contentType === "icon" || element.contentType === "icon-text") &&
-        iconNodes?.map((node, index) =>
-          renderIconNode(
-            node,
-            index,
-            element.textColor,
-            1.5,
-            iconScale,
-            positions.iconX,
-            positions.iconY
-          )
+        iconImage && (
+          <Image
+            image={iconImage}
+            x={positions.iconX}
+            y={positions.iconY}
+            width={iconSize}
+            height={iconSize}
+          />
         )}
 
       {/* Text (for text and icon-text content types) */}
